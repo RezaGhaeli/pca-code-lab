@@ -1,0 +1,22 @@
+/* Theme: aubergine and terracotta (wine) with a slate teal for actions, for the PCA Code Lab.
+   brown = dark (top bar, headings), copper = accent, cream = page background,
+   teal = buttons and success, sand/line = soft panels and borders. */
+:root {
+  --brown: #33202E;
+  --copper: #B4513A;
+  --tan: #E9B8A0;
+  --cream: #FAF7F5;
+  --sand: #F1E9E6;
+  --line: #E2D4CF;
+  --teal: #2F6F73;
+  --teal-dark: #22545A;
+  --teal-soft: #E3F0F0;
+  --ink: #241B21;
+  --muted: #6A5A63;
+  --red: #C0392B;
+  --red-soft: #FDEEEC;
+  --green-soft: #E3F4EA;
+  --amber: #C98A1B;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(59, 38, 26, .08), 0 4px 14px rgba(59, 38, 26, .06);
+}
