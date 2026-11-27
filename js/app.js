@@ -248,9 +248,10 @@
         <p class="chip-row"><span class="chip">${esc(a.module)}</span><span class="chip outline">${esc(a.topic)}</span></p>
         <h1><span class="num">${WORD} ${a.id} of ${N}${EXAM ? ' · ' + points(a) + ' point' + (points(a) === 1 ? '' : 's') : ''}</span>${esc(a.title)}</h1>
         <p>${md(a.story)}</p>
+        ${learnButton(a)}
         <div class="you-edit ${a.edit}">You write the <strong>${kind(a.edit)}</strong> in <code>${FILES[a.edit]}</code>.${given.length ? ` The ${given.join(' and ')} ${given.length > 1 ? 'are' : 'is'} given.` : ''}${a.data ? ` Data: ${a.data.map(d => `<code>${esc(d)}</code>`).join(', ')}.` : ''}</div>
         <h2>Your task</h2>
-        <ol class="steps">${a.steps.map(s => typeof s === 'string' ? `<li>${md(s)}</li>` : `<li>${md(s.text)}${s.code ? `<pre class="step-code">${esc(s.code)}</pre>` : ''}</li>`).join('')}</ol>
+        <ol class="steps">${a.steps.map((s, i) => typeof s === 'string' ? `<li>${md(s)}${whyLink(a, null, i)}</li>` : `<li>${md(s.text)}${whyLink(a, s, i)}${s.code ? `<pre class="step-code">${esc(s.code)}</pre>` : ''}</li>`).join('')}</ol>
         <details class="checklist"${EXAM ? ' open' : ''}><summary>What will be checked (${a.checks.length} items)</summary>
           <ul>${a.checks.map(c => `<li>${md(c.text)} <span class="pts">${c.pts} pt${c.pts > 1 ? 's' : ''}</span></li>`).join('')}</ul>
         </details>
@@ -534,6 +535,7 @@
       </div>
 
       <div class="report-actions">
+        ${learnOf(a) && r.score < 100 ? `<button class="btn ghost" data-learn-open="${a.id}">📘 Review the theory</button>` : ''}
         ${nLeft ? `<button class="btn ghost" id="retryBtn">${ATT ? `Try again (attempt ${r.attempts + 1}, up to ${worth(r.attempts + 1)}%)` : 'Try this activity again'}</button>` : ''}
         <a class="btn primary big" href="${last ? '#/summary' : '#/activity/' + (a.id + 1)}">${last ? 'See my final results →' : 'Next: Activity ' + (a.id + 1) + ' →'}</a>
       </div>`;
@@ -545,6 +547,112 @@
     if ($('#retryBtn')) $('#retryBtn').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); editors()[a.edit].focus(); });
     if (focus) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
   }
+
+  /* ---------------------------------------------------------------- theory (a.learn, optional)
+     An activity may carry a.learn = { title, intro, sections: [{ id, h, body, formula, example, img, caption }],
+     takeaways, readMore }. A "Learn the theory" button opens it in a modal; a step written as { text, learn: 'id' }
+     gets a "Why?" link that opens the modal at that section; #/learn/N shows the same content as a page.
+     body is short markdown: paragraphs split by blank lines, "- " bullets, "1. " numbered lines, `code`, **bold**,
+     *italic*, [text](url). example = { code, note, out } (Python labs: a ▶ Run button runs code; web labs: html/css/js
+     render in a small preview). links = { stepNumber: 'sectionId' } adds "Why?" links to plain-string steps.
+     body may be a string or a list of paragraphs. Nothing in a.learn is graded. */
+  const learnOf = a => a && !EXAM && a.learn && Array.isArray(a.learn.sections) && a.learn.sections.length ? a.learn : null;
+  const mdi = s => md(s).split(/(<code>[\s\S]*?<\/code>)/).map((t, i) => i % 2 ? t : t.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')).join('')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|#[^)\s]*)\)/g, (_, t, u) => `<a href="${u}"${u[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${t}</a>`);
+  const mdBlock = s => [].concat(s || '').join('\n\n').trim().split(/\n\s*\n/).map(b => {
+    const lines = b.split('\n').map(l => l.trim());
+    if (lines.every(l => /^[-•] /.test(l))) return `<ul>${lines.map(l => `<li>${mdi(l.slice(2))}</li>`).join('')}</ul>`;
+    if (lines.every(l => /^\d+\. /.test(l))) return `<ol>${lines.map(l => `<li>${mdi(l.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`;
+    return `<p>${mdi(lines.join(' '))}</p>`;
+  }).join('');
+  const whyLink = (a, s, i) => {
+    const L = learnOf(a), sec = (s && s.learn) || (L && L.links && L.links[i + 1]);
+    return L && sec ? ` <button class="learn-link" data-learn-open="${a.id}" data-learn-sec="${esc(sec)}" title="Open the theory behind this step">Why?</button>` : '';
+  };
+  /* js/theory.js (LAB.theory = true) may hold the theory apart from activities.js: THEORY = { 1: { …a.learn… }, … } */
+  if (typeof THEORY !== 'undefined') for (const [id, L] of Object.entries(THEORY)) if (ACTIVITIES[id - 1] && !ACTIVITIES[id - 1].learn) ACTIVITIES[id - 1].learn = L;
+  const learnRuns = {};
+  function learnHTML(a, asPage) {
+    const L = learnOf(a);
+    const ex = (x, k) => {
+      if (!x) return '';
+      const web = !PY && (x.html != null || x.css != null || x.js != null);
+      const code = x.code != null ? x.code : [x.html, x.css && '/* CSS */\n' + x.css, x.js && '// JS\n' + x.js].filter(Boolean).join('\n\n');
+      return `<div class="learn-example">
+        <div class="learn-example-bar"><span>Example</span>${PY ? `<button class="btn small primary" data-learn-run="${k}">▶ Run this example</button>` : ''}</div>
+        <pre class="learn-code">${esc(code)}</pre>
+        ${PY ? `<div class="py-out small learn-out" id="learnOut-${k}">${learnRuns[a.id + ':' + k] ? pyOutput(learnRuns[a.id + ':' + k]) : x.out ? `<pre class="py-text">${esc(x.out)}</pre>` : '<p class="py-empty">Press ▶ Run to see what it prints.</p>'}</div>` : x.out ? `<pre class="learn-static-out">${esc(x.out)}</pre>` : ''}
+        ${web ? `<div class="mini-frame learn-frame"><iframe title="Example preview" data-learn-frame="${k}"></iframe></div>` : ''}
+        ${x.note ? `<div class="learn-note">${mdBlock(x.note)}</div>` : ''}
+      </div>`;
+    };
+    return `<div class="learn-top"><header class="learn-head">
+        <div><p class="kicker">Theory · ${WORD} ${a.id}: ${esc(a.title)}</p><h2 id="learnTitle">${esc(L.title || a.title)}</h2></div>
+        ${asPage ? `<a class="btn small ghost" href="#/activity/${a.id}">Back to ${WORD} ${a.id}</a>` : `<a class="btn small ghost" href="#/learn/${a.id}" data-learn-page title="Open the theory as a full page">Open as page</a><button class="learn-close" data-learn-close aria-label="Close the theory">×</button>`}
+      </header>
+      ${L.sections.length > 1 ? `<nav class="learn-toc" aria-label="Sections">${L.sections.map((x, k) => `<a href="#" data-learn-go="${esc(x.id || 's' + k)}">${esc(x.h)}</a>`).join('')}</nav>` : ''}</div>
+      <div class="learn-body">
+        ${L.intro ? `<div class="learn-intro">${mdBlock(L.intro)}</div>` : ''}
+        ${L.sections.map((x, k) => `<section class="learn-sec" data-learn-sec="${esc(x.id || 's' + k)}">
+          <h3>${esc(x.h)}</h3>
+          ${mdBlock(x.body)}
+          ${x.formula ? `<div class="learn-formula">${[].concat(x.formula).map(f => `<div>${mdi(f)}</div>`).join('')}</div>` : ''}
+          ${x.img ? `<figure class="learn-fig"><img src="${esc(x.img)}" alt="${esc(x.caption || x.h)}">${x.caption ? `<figcaption>${mdi(x.caption)}</figcaption>` : ''}</figure>` : ''}
+          ${ex(x.example, k)}
+        </section>`).join('')}
+        ${L.takeaways && L.takeaways.length ? `<section class="learn-sec learn-take"><h3>Key ideas to remember</h3><ul>${L.takeaways.map(t => `<li>${mdi(t)}</li>`).join('')}</ul></section>` : ''}
+        ${L.readMore && L.readMore.length ? `<p class="learn-more"><strong>Read more:</strong> ${L.readMore.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.text)}</a>`).join(' · ')}</p>` : ''}
+      </div>`;
+  }
+  function wireLearn(a, root) {
+    const L = learnOf(a);
+    L.sections.forEach((x, k) => {
+      const e = x.example, f = e && root.querySelector(`[data-learn-frame="${k}"]`);
+      if (f) f.srcdoc = Checker.compose(e.html || '', e.css || '', e.js || '', pageOpts(a));
+    });
+    root.querySelectorAll('[data-learn-run]').forEach(b => b.addEventListener('click', async () => {
+      const k = +b.dataset.learnRun, out = root.querySelector('#learnOut-' + k);
+      b.disabled = true; b.textContent = 'Running…'; out.classList.add('stale');
+      const r = await PyLab.run(L.sections[k].example.code);
+      learnRuns[a.id + ':' + k] = r;
+      b.disabled = false; b.textContent = '▶ Run again'; out.classList.remove('stale'); out.innerHTML = pyOutput(r);
+    }));
+    root.querySelectorAll('[data-learn-go]').forEach(t => t.addEventListener('click', e => { e.preventDefault(); learnScroll(root, t.dataset.learnGo); }));
+  }
+  function learnScroll(root, sec) {
+    const el = sec && root.querySelector(`[data-learn-sec="${CSS.escape(sec)}"]`);
+    if (!el) return;
+    const box = root.querySelector('.learn-scroll'), bar = root.querySelector('.learn-top');
+    if (box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 12, behavior: 'smooth' });
+    else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  function openLearn(a, sec) {
+    if (!learnOf(a)) return;
+    let dlg = $('#learnDlg');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'learnDlg'; dlg.className = 'learn-dlg'; dlg.setAttribute('aria-labelledby', 'learnTitle');
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-learn-close]') || e.target.closest('[data-learn-page]')) dlg.close(); });
+    }
+    dlg.innerHTML = `<div class="learn-scroll">${learnHTML(a, false)}</div>`;
+    wireLearn(a, dlg);
+    if (!dlg.open) dlg.showModal();
+    dlg.querySelector('.learn-scroll').scrollTop = 0;
+    if (sec) setTimeout(() => learnScroll(dlg, sec), 60);
+  }
+  function learnPage(id) {
+    const a = ACTIVITIES[id - 1];
+    if (!learnOf(a)) return go('#/activity/' + id);
+    renderStepper(id);
+    view.innerHTML = `<article class="learn-page">${learnHTML(a, true)}</article>`;
+    wireLearn(a, view);
+  }
+  const learnButton = a => learnOf(a) ? `<button class="learn-btn" data-learn-open="${a.id}"><span class="learn-ico" aria-hidden="true">📘</span><span><strong>Learn the theory</strong><small>Optional · ${learnOf(a).sections.length} short section${learnOf(a).sections.length > 1 ? 's' : ''}${learnOf(a).sections.some(x => x.example) ? ' with examples' : ''}</small></span></button>` : '';
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-learn-open]');
+    if (o) { e.preventDefault(); openLearn(ACTIVITIES[+o.dataset.learnOpen - 1], o.dataset.learnSec); }
+  });
 
   /* ---------------------------------------------------------------- summary */
   function summary() {
@@ -1027,9 +1135,11 @@
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   function route() {
     const h = location.hash || '#/';
+    const dlg = $('#learnDlg'); if (dlg && dlg.open) dlg.close();
     let m;
     if (EXAM && h.startsWith('#/reset-exam')) return examReset();
     if ((m = h.match(/^#\/activity\/(\d+)/))) activity(+m[1]);
+    else if ((m = h.match(/^#\/learn\/(\d+)/))) learnPage(+m[1]);
     else if (h.startsWith('#/summary')) summary();
     else home();
     view.focus({ preventScroll: true });

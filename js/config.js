@@ -37,6 +37,7 @@ const LAB = {
   readySelector: null,                   // grading waits until this element has children (default '#root' when jsx is true)
 
   python: true,                    // true: students write Python (lab.py) run by Pyodide; set files to { py: 'lab.py' }
+  theory: true,                    // true: load js/theory.js, optional “Learn the theory” pages (not graded) for the activities
   pyPackages: ['numpy', 'pandas', 'scikit-learn'],   // loaded when Python starts (matplotlib loads on first import)
   pyData: ['data/wine.csv', 'data/digits.csv'],                            // data files students read by name, e.g. ['data/diabetes.csv'] → pd.read_csv('diabetes.csv')
   /* Check helpers for this lab (run once when Python starts): L.wine(), L.WX(), L.Xs(), L.eig(), L.digits(), L.same_cols(). */

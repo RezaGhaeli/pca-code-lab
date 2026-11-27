@@ -27,6 +27,12 @@ Everything runs in the student's browser with [Pyodide](https://pyodide.org) (Py
 scikit-learn, matplotlib). No installs, no accounts, no server; progress is saved in the browser.
 The code is ordinary scikit-learn and runs unchanged in Colab or Jupyter.
 
+## Theory pages
+
+Each activity has an optional **Learn the theory** button that opens a modal with 3–4 short sections: the concept,
+formulas, and small examples students can run (▶ Run). "Why?" links on the steps jump to the matching section, and
+`#/learn/N` shows the same content as a full page. The content lives in `js/theory.js` and is not graded.
+
 ## Data
 
 - `data/wine.csv`: the UCI Wine dataset (178 wines, 13 measurements, 3 cultivars), CC BY 4.0.
