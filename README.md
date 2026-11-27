@@ -2,6 +2,8 @@
 
 **Created by Dr. Pasha**
 
+**Live:** https://rezaghaeli.github.io/pca-code-lab/  ·  **Repo:** https://github.com/RezaGhaeli/pca-code-lab
+
 Ten short, auto-graded Python activities on principal component analysis. Students write the code in the
 browser, run it, submit it, and get a score, an explanation of every mistake, and the proper code side by
 side. Each activity ends with two multiple-choice questions.
