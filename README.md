@@ -1,6 +1,6 @@
 # PCA Code Lab: Principal Component Analysis
 
-**Created by Dr. Pasha**
+**Created by [Reza Ghaeli](https://github.com/RezaGhaeli)**
 
 **Live:** https://rezaghaeli.github.io/pca-code-lab/  ·  **Repo:** https://github.com/RezaGhaeli/pca-code-lab
 

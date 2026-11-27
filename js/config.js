@@ -12,7 +12,7 @@ const LAB = {
   lead: 'Ten short Python activities on principal component analysis: scaling, covariance, eigenvectors, explained variance, loadings, pipelines, and image compression. Write the code, run it in your browser, submit it, and see exactly what to fix.',                      // one or two sentences under the title
   footer: 'Machine Learning · Principal Component Analysis (PCA)',                  // footer text, e.g. "CSIS 1280 · Web Design"
   storageKey: 'codeLab.pca-code-lab-principal-component-analysis.v1',         // unique per lab, so two labs never share progress
-  author: { name: 'Dr. Pasha', url: null },                          // credit, e.g. { name: 'Reza Ghaeli', url: 'https://github.com/RezaGhaeli' }: home byline, footer, printed results
+  author: { name: 'Reza Ghaeli', url: 'https://github.com/RezaGhaeli' },                          // credit, e.g. { name: 'Reza Ghaeli', url: 'https://github.com/RezaGhaeli' }: home byline, footer, printed results
 
   logo: null,                            // e.g. 'img/logo.png' (wide logo for the dark top bar)
   heroArt: 'img/hero.png',                         // e.g. 'img/hero.png' (wide picture on the home page)
